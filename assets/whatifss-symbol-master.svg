@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="857" viewBox="0 0 420 300">
+      
+      
+<g id="whatifss-symbol">
+  <!-- Angular W structure -->
+  <path d="M74 92 L142 222 L204 144 L266 222 L334 92"
+        fill="none" stroke="#F2F0E9" stroke-width="42"
+        stroke-linecap="square" stroke-linejoin="bevel"/>
+  <!-- Question mark integrated into the central negative space -->
+  <path d="M164 108
+           C164 77 187 58 218 58
+           C249 58 270 76 270 103
+           C270 126 255 139 231 151
+           C213 160 205 171 205 190"
+        fill="none" stroke="#F2F0E9" stroke-width="25"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="192" y="213" width="26" height="26" rx="2" fill="#F2F0E9"/>
+  <!-- Orbit / alternate trajectory -->
+  <path d="M54 190 C82 258 177 270 270 217 C321 188 355 135 348 91"
+        fill="none" stroke="#A3B86C" stroke-width="5.5"
+        stroke-linecap="round"/>
+  <!-- Four-point discovery star -->
+  <path d="M350 57
+           C354 77 361 84 381 88
+           C361 92 354 99 350 119
+           C346 99 339 92 319 88
+           C339 84 346 77 350 57Z"
+        fill="#A3B86C"/>
+</g>
+
+    </svg>
