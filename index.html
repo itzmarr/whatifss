@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="WHATIFSS — studio simulasi “what if”: jalankan skenario, rekam, dan unduh video vertikal 9:16 siap Reels & TikTok.">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WHATIFSS">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="128x128" href="./icons/favicon-128.png">
+<link rel="manifest" href="./manifest.json">
+<title>WHATIFSS — WhatIf Sim Studio</title>
+<style>
+  @font-face{font-family:"Poppins";font-style:normal;font-weight:400;font-display:swap;src:url("./fonts/poppins-400.woff2") format("woff2");}
+  @font-face{font-family:"Poppins";font-style:normal;font-weight:600;font-display:swap;src:url("./fonts/poppins-600.woff2") format("woff2");}
+  @font-face{font-family:"Poppins";font-style:normal;font-weight:700;font-display:swap;src:url("./fonts/poppins-700.woff2") format("woff2");}
+  @font-face{font-family:"Poppins";font-style:normal;font-weight:800;font-display:swap;src:url("./fonts/poppins-800.woff2") format("woff2");}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("./fonts/ibm-plex-mono-400.woff2") format("woff2");}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("./fonts/ibm-plex-mono-500.woff2") format("woff2");}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("./fonts/ibm-plex-mono-600.woff2") format("woff2");}
+  :root{
+    --bg:#0A0A0A; --panel:#121211; --panel2:#171715; --line:#232320; --line2:#2E2E2A;
+    --text:#F2F0E9; --muted:#8A877E; --faint:#777777;
+    --lime:#A3B86C; --lime-deep:#8AA354;
+    --green:#22C55E; --yellow:#EAB308; --red:#EF4444; --grey:#475569; --cyan:#A3B86C;
+    --mono:"IBM Plex Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+    --sans:"Poppins","Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;
+    --disp:"Poppins","Arial Black","Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{background:var(--bg); color:var(--text); font-family:var(--sans); overflow:hidden;}
+  header{height:60px; display:flex; align-items:center; gap:14px; padding:0 20px;
+    border-bottom:1px solid var(--line); background:#0A0A0A;}
+  header .logo{display:flex; align-items:center; gap:10px; font-family:var(--disp);
+    font-size:19px; font-weight:800; letter-spacing:4px; color:var(--text); white-space:nowrap;}
+  header .logo svg{height:30px; width:auto; display:block;}
+  header .logo b{color:var(--lime); font-weight:800; letter-spacing:2px; font-size:13px;}
+  #btn-install{display:none; font-size:13px; padding:8px 14px; border:1px solid var(--lime);
+    color:var(--lime); background:transparent; border-radius:99px;}
+  #btn-install.show{display:block;}
+  #btn-install:hover{background:var(--lime); color:#0A0A0A;}
+  header .tag{font-size:12px; color:var(--muted); border:1px solid var(--line);
+    padding:4px 10px; border-radius:99px; font-family:var(--mono);}
+  header .spacer{flex:1;}
+  #status-pill{font-family:var(--mono); font-size:12px; padding:5px 12px; border-radius:99px;
+    border:1px solid var(--line2); color:var(--muted);}
+  #status-pill.playing{color:#0A0A0A; background:var(--lime); border-color:var(--lime); font-weight:700;}
+  #status-pill.recording{color:#fff; background:var(--red); border-color:var(--red); font-weight:700;}
+  #status-pill.finished{color:#0A0A0A; background:var(--text); border-color:var(--text); font-weight:700;}
+
+  main{display:flex; height:calc(100vh - 60px);}
+  .stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; padding:16px; min-width:0; background:
+    radial-gradient(900px 500px at 30% 0%, rgba(163,184,108,.06), transparent 60%);}
+  .canvas-wrap{position:relative; height:min(calc(100vh - 150px), 980px); aspect-ratio:9/16;
+    max-width:100%; border-radius:14px; overflow:hidden;
+    box-shadow:0 0 0 1px var(--line2), 0 24px 60px rgba(0,0,0,.55);}
+  canvas#sim{display:block; width:100%; height:100%; background:#0A0A0A;}
+  /* Safe-zone guides: DOM overlay only — never inside the canvas, never recorded */
+  #safeguides{position:absolute; inset:0; pointer-events:none; display:none;}
+  #safeguides.on{display:block;}
+  #safeguides .band{position:absolute; left:0; right:0; border-bottom:2px dashed rgba(163,184,108,.8);}
+  #safeguides .band.top{top:8.333%;}
+  #safeguides .band.bot{top:85.417%; border-bottom:none; border-top:2px dashed rgba(163,184,108,.8);}
+  #safeguides .corner{position:absolute; right:0; bottom:14.583%; width:33.4%; height:20.8%;
+    border:2px dashed rgba(239,68,68,.8); border-right:none; border-bottom:none;}
+  #safeguides .lbl{position:absolute; font-family:var(--mono); font-size:11px; color:var(--lime);
+    background:rgba(10,10,10,.88); padding:2px 7px; border-radius:4px;}
+  #safeguides .lbl.t{top:calc(8.333% - 24px); left:8px;}
+  #safeguides .lbl.b{top:calc(85.417% - 22px); left:8px;}
+  #safeguides .lbl.c{right:8px; bottom:calc(14.583% + 20.8%); color:#F87171;}
+  .stage-note{font-size:12px; color:var(--faint); font-family:var(--mono);}
+
+  .panel{width:412px; flex:none; background:var(--panel); border-left:1px solid var(--line);
+    overflow-y:auto; padding:18px 18px 28px;}
+  .panel h2{font-size:12px; letter-spacing:2.5px; color:var(--muted); margin:24px 0 12px;
+    font-weight:700; border-left:3px solid var(--lime); padding-left:10px;}
+  .panel h2:first-child{margin-top:0;}
+  .row{display:flex; gap:8px;}
+  .row>*{flex:1;}
+  button{font-family:var(--sans); font-weight:700; font-size:14px; border-radius:10px;
+    border:1px solid var(--line2); background:var(--panel2); color:var(--text);
+    padding:11px 12px; cursor:pointer; transition:filter .12s, transform .05s;}
+  button:hover:not(:disabled){filter:brightness(1.25);}
+  button:active:not(:disabled){transform:scale(.98);}
+  button:disabled{opacity:.38; cursor:not-allowed;}
+  button.primary{background:var(--lime); border-color:var(--lime); color:#0A0A0A; font-size:15px; padding:13px;
+    box-shadow:0 8px 24px rgba(163,184,108,.22); letter-spacing:.3px;}
+  button.primary.stop{background:#DC2626; border-color:#DC2626;}
+  button.ghost{background:transparent;}
+  .seg{display:flex; border:1px solid var(--line2); border-radius:10px; overflow:hidden;}
+  .seg button{flex:1; border:none; border-radius:0; background:transparent; color:var(--muted);}
+  .seg button.on{background:var(--lime); color:#0A0A0A;}
+  textarea{width:100%; height:250px; resize:vertical; background:#0A0A0A; color:#D8D5CB;
+    border:1px solid var(--line2); border-radius:12px; padding:12px 12px;
+    font-family:var(--mono); font-size:12px; line-height:1.6; outline:none;}
+  textarea:focus{border-color:var(--lime);}
+  #json-error{display:none; margin-top:8px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.55);
+    color:#FCA5A5; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.5;}
+  #json-error b{color:#F87171;}
+  #json-error ul{margin:4px 0 0 18px;}
+  .meta{display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px;
+    color:var(--muted); padding:8px 2px 0;}
+  .meta b{color:var(--text);}
+  .check{display:flex; align-items:center; gap:9px; font-size:13.5px; color:var(--text);
+    padding:7px 2px; cursor:pointer; user-select:none;}
+  .check input{accent-color:var(--lime); width:16px; height:16px; cursor:pointer;}
+  #rec-box{display:none; align-items:center; gap:10px; margin-top:12px; padding:10px 12px;
+    border:1px solid rgba(239,68,68,.6); background:rgba(239,68,68,.08); border-radius:10px;}
+  #rec-box.on{display:flex;}
+  #rec-box .dot{width:12px; height:12px; border-radius:50%; background:var(--red);
+    animation:blink 1s steps(2) infinite;}
+  @keyframes blink{50%{opacity:.15;}}
+  #rec-box .t{font-family:var(--mono); font-size:15px; font-weight:700;}
+  #rec-box .s{font-size:12px; color:var(--muted);}
+  .hint{font-size:12px; color:var(--faint); line-height:1.55; margin-top:10px;}
+  .hint b{color:var(--muted);}
+  .about{margin-top:28px; border:1px solid var(--line); border-radius:14px; padding:18px;
+    background:#0D0D0C; text-align:center;}
+  .about svg{width:120px; height:auto; display:block; margin:2px auto 12px;}
+  .about .wm{font-family:var(--disp); font-weight:800; font-size:15px; letter-spacing:5px; color:var(--text);}
+  .about p{font-size:12.5px; color:var(--muted); line-height:1.65; margin-top:8px;}
+  .about .off{margin-top:10px; font-family:var(--mono); font-size:11px; color:var(--lime);
+    letter-spacing:1px;}
+  @media (max-width: 980px){
+    body{overflow:auto;}
+    main{flex-direction:column; height:auto;}
+    .canvas-wrap{height:auto; width:min(100%, 430px);}
+    .panel{width:100%; border-left:none; border-top:1px solid var(--line);}
+    header .tag{display:none;}
+  }
+  @media (max-width: 640px){
+    header{padding:0 12px; gap:10px;}
+    header .logo{font-size:16px; letter-spacing:3px;}
+    header .logo svg{height:26px;}
+    header .logo b{font-size:11px;}
+    #status-pill{font-size:11px; padding:4px 9px;}
+    #btn-install{font-size:12px; padding:6px 10px;}
+  }
+  @media (max-width: 480px){
+    header .logo b{display:none;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 420 300" role="img" aria-label="WHATIFSS"><g><path d="M74 92 L142 222 L204 144 L266 222 L334 92" fill="none" stroke="#F2F0E9" stroke-width="42" stroke-linecap="square" stroke-linejoin="bevel"/><path d="M164 108 C164 77 187 58 218 58 C249 58 270 76 270 103 C270 126 255 139 231 151 C213 160 205 171 205 190" fill="none" stroke="#F2F0E9" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><rect x="192" y="213" width="26" height="26" rx="2" fill="#F2F0E9"/><path d="M54 190 C82 258 177 270 270 217 C321 188 355 135 348 91" fill="none" stroke="#A3B86C" stroke-width="5.5" stroke-linecap="round"/><path d="M350 57 C354 77 361 84 381 88 C361 92 354 99 350 119 C346 99 339 92 319 88 C339 84 346 77 350 57Z" fill="#A3B86C"/></g></svg><span>WHATIFSS</span>&nbsp;<b>SIM STUDIO</b></div>
+  <span class="tag">1080 × 1920 • 60 FPS • 9:16</span>
+  <span class="tag">Canvas + Web Audio • tanpa file eksternal</span>
+  <div class="spacer"></div>
+  <button id="btn-install" type="button">↓ Install Aplikasi</button>
+  <span id="status-pill">SIAP</span>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="canvas-wrap">
+      <canvas id="sim" width="1080" height="1920"></canvas>
+      <div id="safeguides">
+        <div class="band top"></div>
+        <div class="band bot"></div>
+        <div class="corner"></div>
+        <span class="lbl t">SAFE ATAS 160px</span>
+        <span class="lbl b">SAFE BAWAH 280px</span>
+        <span class="lbl c">TOMBOL IG / TIKTOK</span>
+      </div>
+    </div>
+    <div class="stage-note">Preview saja — panel kanan &amp; garis safe-zone TIDAK ikut terekam.</div>
+  </section>
+
+  <aside class="panel">
+    <h2>1 • SKENARIO (JSON)</h2>
+    <textarea id="scenario-json" spellcheck="false"></textarea>
+    <div id="json-error"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-apply" title="Validasi &amp; pakai JSON di atas">Terapkan Skenario</button>
+      <button id="btn-default" class="ghost" title="Kembalikan ke skenario bawaan">Load Default</button>
+    </div>
+
+    <h2>2 • SIMULASI</h2>
+    <div class="row">
+      <button id="btn-play">▶ Main</button>
+      <button id="btn-pause">⏸ Jeda</button>
+      <button id="btn-reset">↺ Reset</button>
+    </div>
+    <div class="meta"><span>Kecepatan</span><span>Estimasi video: <b id="est-dur">—</b></span></div>
+    <div class="seg" style="margin-top:6px">
+      <button data-speed="1" class="on">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="4">4×</button>
+    </div>
+    <div class="meta"><span>Bulan berjalan</span><b id="month-now">0 / 12</b></div>
+    <label class="check"><input type="checkbox" id="chk-guides" checked> Tampilkan garis safe-zone (preview saja)</label>
+    <label class="check"><input type="checkbox" id="chk-mute"> Bisukan audio (mute)</label>
+
+    <h2>3 • REKAM &amp; UNDUH</h2>
+    <button id="btn-record" class="primary" style="width:100%">● Record &amp; Download Video</button>
+    <div id="rec-box"><span class="dot"></span><span class="t" id="rec-time">00:00</span>
+      <span class="s">merekam… berhenti otomatis 4 dtk setelah simulasi selesai</span></div>
+    <p class="hint"><b>Alur rekam:</b> simulasi di-reset → canvas (60fps) + audio synth direkam → otomatis berhenti setelah kartu akhir tampil 4 detik → file langsung terunduh (.webm; .mp4 kalau browser mendukung).<br>
+    <b>Tips:</b> pakai Chrome/Edge desktop. Rekaman 12 bulan di 1× ≈ 16 detik; di 4× ≈ 7 detik.</p>
+
+    <div class="about">
+      <svg viewBox="0 0 420 300" role="img" aria-label="WHATIFSS"><g><path d="M74 92 L142 222 L204 144 L266 222 L334 92" fill="none" stroke="#F2F0E9" stroke-width="42" stroke-linecap="square" stroke-linejoin="bevel"/><path d="M164 108 C164 77 187 58 218 58 C249 58 270 76 270 103 C270 126 255 139 231 151 C213 160 205 171 205 190" fill="none" stroke="#F2F0E9" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><rect x="192" y="213" width="26" height="26" rx="2" fill="#F2F0E9"/><path d="M54 190 C82 258 177 270 270 217 C321 188 355 135 348 91" fill="none" stroke="#A3B86C" stroke-width="5.5" stroke-linecap="round"/><path d="M350 57 C354 77 361 84 381 88 C361 92 354 99 350 119 C346 99 339 92 319 88 C339 84 346 77 350 57Z" fill="#A3B86C"/></g></svg>
+      <div class="wm">WHATIFSS</div>
+      <p>Studio simulasi “what if” — ubah satu skenario jadi video vertikal siap Reels &amp; TikTok. Semua jalan lokal di perangkatmu: tanpa akun, tanpa server, tanpa API berbayar.</p>
+      <div class="off">✓ BISA DI-INSTALL • BEKERJA OFFLINE</div>
+    </div>
+  </aside>
+</main>
+
+<script>
+'use strict';
+/* ================================================================
+   WHATIFSS — Sim Studio (PWA)
+   Vanilla canvas sim + Web Audio + MediaRecorder.
+   Port of whatif-sim-studio v2 (warung kopi), rebranded per the
+   WHATIFSS brand kit (Obsidian / Muted Lime / Bone White / Concrete).
+   Deterministik: semua acak berasal dari mulberry32(seed).
+   Tidak ada Math.random() di jalur simulasi.
+   ================================================================ */
+const W = 1080, H = 1920;
+const canvas = document.getElementById('sim');
+const ctx = canvas.getContext('2d');
+
+/* ---------- util ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const easeOutCubic=t=>1-Math.pow(1-t,3);
+function fmtRp(v){const jt=v/1e6;const s=Math.abs(jt)>=10?jt.toFixed(0):jt.toFixed(1);return 'Rp'+s.replace('.',',')+' jt';}
+function fmtClock(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+/* ---------- layout (canvas 1080x1920) ---------- */
+const L = {
+  kickerY: 214, titleY1: 296, titleY2: 388, subY: 452,
+  progLabelY: 522, progY: 542, progH: 14,
+  arena: {x:60, y:586, w:960, h:694},
+  hudY: 1328, hudH: 150, chartY: 1502, chartH: 84,
+};
+
+/* ---------- default scenario (identik dengan scenario.json) ---------- */
+const DEFAULT_SCENARIO = {
+  "title": "100 WARUNG KOPI\nvs FRANCHISE RAKSASA",
+  "subtitle": "12 bulan bertahan — siapa yang masih buka?",
+  "endingQuestion": "Menurut lo, warung kecil bisa menang lawan franchise gede? Tulis di komentar.",
+  "months": 12,
+  "seed": 20261210,
+  "agentCount": 100,
+  "initialBalance": {"min": 2000000, "max": 8000000},
+  "income": {"base": 9000000, "variance": 2000000},
+  "expense": {"base": 7500000, "variance": 1200000},
+  "safeThreshold": 10000000,
+  "target": 25000000,
+  "fallThreshold": -3000000,
+  "events": [
+    {"month": 1,  "title": "GRAND OPENING",    "text": "Promo beli 1 gratis 1, warung langsung ramai",        "effect": {"kind": "income",   "value": 2000000}},
+    {"month": 3,  "title": "FRANCHISE BUKA",    "text": "Kopi raksasa buka tepat di seberang jalan",           "effect": {"kind": "cut",      "value": 1500000}},
+    {"month": 4,  "title": "VIRAL TIKTOK",      "text": "Video warung lo FYP, antrean sampai ke jalan",       "effect": {"kind": "income",   "value": 3000000}},
+    {"month": 5,  "title": "HARGA BIJI NAIK",   "text": "Harga biji kopi naik, modal makin tipis",            "effect": {"kind": "inflate",  "value": 12}},
+    {"month": 6,  "title": "HUJAN SEBULAN",     "text": "Hujan terus, pelanggan mager keluar rumah",          "effect": {"kind": "expense",  "value": 2000000}},
+    {"month": 7,  "title": "FESTIVAL KULINER",  "text": "Warung lo diundang ke festival, laris manis",         "effect": {"kind": "income",   "value": 2500000}},
+    {"month": 8,  "title": "LISTRIK NAIK",      "text": "Tarif listrik naik, biaya operasional ikut naik",     "effect": {"kind": "inflate",  "value": 8}},
+    {"month": 9,  "title": "PELANGGAN SETIA",   "text": "Langganan tetap datang tiap pagi, stabil",           "effect": {"kind": "raise",    "value": 500000}},
+    {"month": 10, "title": "PROMO B1G1",        "text": "Buy 1 get 1, ramai tapi margin tipis",               "effect": {"kind": "income",   "value": 1500000}},
+    {"month": 12, "title": "PESANAN KANTOR",    "text": "Kantor sebelah borong kopi buat acara akhir tahun",   "effect": {"kind": "income",   "value": 2000000}}
+  ]
+};
+
+/* ---------- validasi skenario ---------- */
+function validateScenario(o){
+  const errs=[];
+  const need=(k,ok,msg)=>{ if(!ok) errs.push('<b>'+k+'</b> — '+msg); };
+  if(!o || typeof o!=='object' || Array.isArray(o)) return ['JSON harus berupa object { ... }'];
+  need('title', typeof o.title==='string' && o.title.trim(), 'harus teks, minimal 1 baris');
+  need('subtitle', typeof o.subtitle==='string', 'harus teks');
+  need('endingQuestion', typeof o.endingQuestion==='string' && o.endingQuestion.trim(), 'harus teks');
+  need('months', Number.isInteger(o.months) && o.months>=1 && o.months<=240, 'harus angka bulat 1–240');
+  need('seed', Number.isInteger(o.seed), 'harus angka bulat (untuk hasil yang bisa diulang)');
+  need('agentCount', Number.isInteger(o.agentCount) && o.agentCount>=10 && o.agentCount<=400, 'harus angka bulat 10–400');
+  const num=(v)=>typeof v==='number' && isFinite(v);
+  need('initialBalance', o.initialBalance && num(o.initialBalance.min) && num(o.initialBalance.max) && o.initialBalance.max>=o.initialBalance.min, 'harus {min, max} angka, max ≥ min');
+  need('income', o.income && num(o.income.base) && num(o.income.variance) && o.income.variance>=0, 'harus {base, variance} angka, variance ≥ 0');
+  need('expense', o.expense && num(o.expense.base) && num(o.expense.variance) && o.expense.variance>=0, 'harus {base, variance} angka, variance ≥ 0');
+  need('safeThreshold', num(o.safeThreshold), 'harus angka');
+  need('target', num(o.target) && o.target>0, 'harus angka > 0');
+  need('fallThreshold', num(o.fallThreshold) && o.fallThreshold<0, 'harus angka negatif');
+  need('events', Array.isArray(o.events), 'harus array [...] (boleh kosong)');
+  if(Array.isArray(o.events)) o.events.forEach((e,i)=>{
+    const p='events['+i+']';
+    need(p+'.month', Number.isInteger(e.month) && e.month>=1 && e.month<=o.months, 'harus angka bulat 1–'+o.months);
+    need(p+'.title', typeof e.title==='string' && e.title.trim(), 'harus teks');
+    need(p+'.text', typeof e.text==='string', 'harus teks');
+    const kinds=['income','expense','raise','inflate','noincome','cut'];
+    need(p+'.effect', e.effect && kinds.includes(e.effect.kind) && num(e.effect.value), 'harus {kind: income|expense|raise|inflate|noincome|cut, value: angka}');
+  });
+  return errs;
+}
+
+/* ---------- state ---------- */
+let S = null;            // scenario aktif
+let agents = [];
+let eventsByMonth = {};
+let month = 0, monthAcc = 0;
+let running = false, finished = false, done = false;
+let endingT = 0, banner = null, shakeT = 0;
+let avgHistory = [];
+let speed = 1;
+let lastDropSfx = -9;
+let glowSprites = {};
+
+function stateOf(a){
+  if(a.fallen) return 'fallen';
+  if(a.bal < 0) return 'minus';
+  if(a.bal < S.safeThreshold) return 'mepet';
+  return 'aman';
+}
+const COLORS = {aman:'#22C55E', mepet:'#EAB308', minus:'#EF4444', fallen:'#475569'};
+
+function initSim(){
+  const rng = mulberry32(S.seed);
+  const A = L.arena;
+  agents = [];
+  for(let i=0;i<S.agentCount;i++){
+    const r = 12 + rng()*4;
+    agents.push({
+      x: A.x + r + 4 + rng()*(A.w - 2*r - 8),
+      y: A.y + r + 4 + rng()*(A.h - 2*r - 8),
+      vx: (rng()*2-1)*62, vy: (rng()*2-1)*62,
+      r,
+      bal: S.initialBalance.min + rng()*(S.initialBalance.max - S.initialBalance.min),
+      income: S.income.base + (rng()*2-1)*S.income.variance,
+      expense: S.expense.base + (rng()*2-1)*S.expense.variance,
+      fallen: false,
+    });
+  }
+  eventsByMonth = {};
+  S.events.forEach(e=>{ (eventsByMonth[e.month] = eventsByMonth[e.month] || []).push(e); });
+  month = 0; monthAcc = 0; running = false; finished = false; done = false;
+  endingT = 0; banner = null; shakeT = 0; avgHistory = [avgBalance()];
+  buildGlowSprites();
+  updateMeta();
+}
+function avgBalance(){ return agents.length ? agents.reduce((s,a)=>s+a.bal,0)/agents.length : 0; }
+function counts(){
+  const c = {aman:0, mepet:0, minus:0, fallen:0};
+  for(const a of agents) c[stateOf(a)]++;
+  return c;
+}
+function pctTarget(){
+  if(!agents.length) return 0;
+  return agents.filter(a=>!a.fallen && a.bal>=S.target).length / agents.length * 100;
+}
+
+/* ---------- glow sprite: pre-render sekali, bukan shadowBlur per frame ---------- */
+function makeGlow(color){
+  const s = 96, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(s/2,s/2,0, s/2,s/2,s/2);
+  grad.addColorStop(0, color); grad.addColorStop(0.28, color+'CC');
+  grad.addColorStop(0.6, color+'33'); grad.addColorStop(1, color+'00');
+  g.fillStyle = grad; g.fillRect(0,0,s,s);
+  return c;
+}
+function buildGlowSprites(){
+  glowSprites = {};
+  for(const k of ['aman','mepet','minus']) glowSprites[k] = makeGlow(COLORS[k]);
+}
+
+/* ---------- audio: 100% Web Audio API, satu kunci (C mayor) ---------- */
+const AudioSys = {
+  ctx:null, master:null, dest:null, muted:false,
+  ensure(){
+    if(this.ctx) { if(this.ctx.state==='suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.9;
+    this.dest = this.ctx.createMediaStreamDestination();
+    this.master.connect(this.ctx.destination);
+    this.master.connect(this.dest);
+  },
+  tone(freq, t0, dur, type, gain, slideTo){
+    if(!this.ctx) return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo), t0+dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t0); o.stop(t0+dur+0.05);
+  },
+  tick(){ if(!this.ctx) return; this.tone(880, this.ctx.currentTime, 0.06, 'sine', 0.045); },
+  pop(){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    this.tone(660, t, 0.14, 'triangle', 0.16); this.tone(990, t+0.07, 0.16, 'triangle', 0.14); },
+  drop(nowSec){ if(!this.ctx) return; if(nowSec - lastDropSfx < 0.25) return; lastDropSfx = nowSec;
+    this.tone(320, this.ctx.currentTime, 0.3, 'sine', 0.11, 110); },
+  chime(){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((f,i)=>this.tone(f, t+i*0.13, 0.7, 'sine', 0.2)); },
+  setMuted(m){ this.muted = m; if(this.master) this.master.gain.value = m ? 0 : 0.9; },
+};
+
+/* ---------- tick bulanan (delta-time, bukan frame count) ---------- */
+function tickMonth(nowSec){
+  month++;
+  const evs = eventsByMonth[month] || [];
+  for(const a of agents){
+    if(a.fallen) continue;
+    for(const ev of evs){
+      const ef = ev.effect;
+      if(ef.kind==='raise') a.income += ef.value;
+      else if(ef.kind==='inflate') a.expense *= (1 + ef.value/100);
+      else if(ef.kind==='cut') a.income = Math.max(0, a.income - ef.value);
+    }
+    const noInc = evs.some(e=>e.effect.kind==='noincome');
+    let delta = (noInc ? 0 : a.income) - a.expense;
+    for(const ev of evs){
+      if(ev.effect.kind==='income') delta += ev.effect.value;
+      if(ev.effect.kind==='expense') delta -= ev.effect.value;
+    }
+    a.bal += delta;
+    if(a.bal <= S.fallThreshold){
+      a.fallen = true; a.vx = 0; a.vy = 0;
+      AudioSys.drop(nowSec);
+    }
+  }
+  avgHistory.push(avgBalance());
+  AudioSys.tick();
+  if(evs.length){
+    const ev = evs[0];
+    const bad = ev.effect.kind==='expense' || ev.effect.kind==='noincome' || ev.effect.kind==='inflate' || ev.effect.kind==='cut';
+    banner = {title: ev.title, text: ev.text, bad, t: 0};
+    shakeT = 0.6;
+    AudioSys.pop();
+  }
+  updateMeta();
+}
+
+/* ---------- step ---------- */
+function step(dt, nowSec){
+  if(banner){ banner.t += dt; if(banner.t > 2.5) banner = null; }
+  if(shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+  if(running && !done){
+    if(!finished){
+      monthAcc += dt * speed; // 1× = 1 bulan/detik
+      while(monthAcc >= 1 && month < S.months){ monthAcc -= 1; tickMonth(nowSec); }
+      if(month >= S.months){ finished = true; endingT = 0; AudioSys.chime(); }
+    } else {
+      endingT += dt;
+      if(endingT >= 4){ done = true; running = false; setStatus('finished'); if(recording) stopRecording(); }
+    }
+  }
+  // fisika agen (jalan saat simulasi jalan / kartu akhir; diam saat jeda)
+  if(running || finished){
+    const A = L.arena;
+    for(const a of agents){
+      if(a.fallen){
+        a.y = Math.min(a.y + 14*dt, A.y + A.h - a.r - 2);
+      } else {
+        a.x += a.vx*dt; a.y += a.vy*dt;
+        if(a.x < A.x + a.r + 2){ a.x = A.x + a.r + 2; a.vx = Math.abs(a.vx); }
+        if(a.x > A.x + A.w - a.r - 2){ a.x = A.x + A.w - a.r - 2; a.vx = -Math.abs(a.vx); }
+        if(a.y < A.y + a.r + 2){ a.y = A.y + a.r + 2; a.vy = Math.abs(a.vy); }
+        if(a.y > A.y + A.h - a.r - 2){ a.y = A.y + A.h - a.r - 2; a.vy = -Math.abs(a.vy); }
+      }
+    }
+  }
+}
+
+/* ---------- render ---------- */
+function fitFont(text, maxW, px, weight, family){
+  let s = px;
+  ctx.font = weight+' '+s+'px '+family;
+  while(s > 20 && ctx.measureText(text).width > maxW){ s -= 2; ctx.font = weight+' '+s+'px '+family; }
+  return s;
+}
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function render(nowSec){
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#0A0A0A'; ctx.fillRect(0,0,W,H);
+  if(shakeT > 0){
+    const m = 5 * (shakeT/0.6);
+    ctx.translate(Math.sin(nowSec*91)*m, Math.cos(nowSec*113)*m);
+  }
+  // grid tipis
+  ctx.strokeStyle = '#1A1A18'; ctx.lineWidth = 1; ctx.beginPath();
+  for(let x=0;x<=W;x+=60){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+  for(let y=0;y<=H;y+=60){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  ctx.stroke();
+
+  // --- zona atas: kicker + judul ---
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#A3B86C';
+  ctx.font = '700 26px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+  const kicker = 'SIMULASI WHAT-IF  •  ' + S.months + ' BULAN';
+  // letter-spacing manual untuk kicker (canvas tidak punya letter-spacing)
+  const kw = kicker.split('').reduce((w,ch)=>w + ctx.measureText(ch).width + 3, -3);
+  let kx = W/2 - kw/2;
+  kicker.split('').forEach(ch=>{ ctx.fillText(ch, kx + ctx.measureText(ch).width/2, L.kickerY); kx += ctx.measureText(ch).width + 3; });
+  ctx.strokeStyle = 'rgba(163,184,108,0.4)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(W/2 - kw/2 - 46, L.kickerY - 8); ctx.lineTo(W/2 - kw/2 - 16, L.kickerY - 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2 + kw/2 + 16, L.kickerY - 8); ctx.lineTo(W/2 + kw/2 + 46, L.kickerY - 8); ctx.stroke();
+  const lines = S.title.split('\n').slice(0,2);
+  const titleColors = ['#F5EFE0', '#F59E0B'];
+  lines.forEach((ln,i)=>{
+    const s = fitFont(ln, 960, 88, '900', '"Poppins", "Arial Black", Arial, sans-serif');
+    ctx.font = '900 '+s+'px "Poppins", "Arial Black", Arial, sans-serif';
+    ctx.fillStyle = titleColors[i] || '#EAF2EC';
+    ctx.fillText(ln, W/2, i===0 ? L.titleY1 : L.titleY2);
+  });
+  ctx.fillStyle = '#8A877E';
+  ctx.font = '600 30px "Poppins", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText(S.subtitle, W/2, L.subY);
+
+  // --- progress waktu ---
+  const year = Math.max(1, Math.ceil(Math.max(month,1)/12));
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#F2F0E9';
+  ctx.font = '700 28px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+  ctx.fillText('TAHUN '+year+'  •  BULAN '+month+' / '+S.months, 60, L.progLabelY);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#777777';
+  ctx.fillText(Math.round(month/S.months*100)+'%', W-60, L.progLabelY);
+  ctx.textAlign = 'center';
+  rr(60, L.progY, 960, L.progH, 7); ctx.fillStyle = '#1C1C1A'; ctx.fill();
+  const pw = 960 * clamp(month/S.months, 0, 1);
+  if(pw > 0){ rr(60, L.progY, pw, L.progH, 7); ctx.fillStyle = '#A3B86C'; ctx.fill(); }
+  ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 2;
+  for(let m=12; m<S.months; m+=12){
+    const x = 60 + 960*m/S.months;
+    ctx.beginPath(); ctx.moveTo(x, L.progY); ctx.lineTo(x, L.progY+L.progH); ctx.stroke();
+  }
+  // titik event di atas bar (bulan yang punya event)
+  const evMonths = [...new Set(S.events.map(e=>e.month))].sort((a,b)=>a-b);
+  for(const m of evMonths){
+    const x = 60 + 960*m/S.months;
+    ctx.beginPath(); ctx.arc(x, L.progY - 14, 4, 0, Math.PI*2);
+    ctx.fillStyle = '#F59E0B'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, L.progY - 14, 7.5, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(245,158,11,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // --- arena ---
+  const A = L.arena;
+  rr(A.x, A.y, A.w, A.h, 18); ctx.fillStyle = '#101010'; ctx.fill();
+  // depth: cahaya radial lembut di tengah arena + vignette di tepi
+  ctx.save();
+  rr(A.x, A.y, A.w, A.h, 18); ctx.clip();
+  const ag = ctx.createRadialGradient(A.x+A.w/2, A.y+A.h/2, 80, A.x+A.w/2, A.y+A.h/2, 720);
+  ag.addColorStop(0, 'rgba(163,184,108,0.08)');
+  ag.addColorStop(0.6, 'rgba(163,184,108,0.02)');
+  ag.addColorStop(1, 'rgba(0,0,0,0.22)');
+  ctx.fillStyle = ag; ctx.fillRect(A.x, A.y, A.w, A.h);
+  // grid dua level di dalam arena
+  ctx.strokeStyle = 'rgba(38,50,74,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
+  for(let x=A.x+120;x<A.x+A.w;x+=120){ ctx.moveTo(x,A.y); ctx.lineTo(x,A.y+A.h); }
+  for(let y=A.y+120;y<A.y+A.h;y+=120){ ctx.moveTo(A.x,y); ctx.lineTo(A.x+A.w,y); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(22,27,38,0.9)'; ctx.beginPath();
+  for(let x=A.x+60;x<A.x+A.w;x+=60){ ctx.moveTo(x,A.y); ctx.lineTo(x,A.y+A.h); }
+  for(let y=A.y+60;y<A.y+A.h;y+=60){ ctx.moveTo(A.x,y); ctx.lineTo(A.x+A.w,y); }
+  ctx.stroke();
+  ctx.restore();
+  rr(A.x, A.y, A.w, A.h, 18);
+  ctx.strokeStyle = '#33332E'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save();
+  rr(A.x, A.y, A.w, A.h, 18); ctx.clip();
+  const pulse = 0.82 + 0.18*Math.sin(nowSec*3.2);
+  for(const a of agents){
+    const st = stateOf(a);
+    if(st !== 'fallen'){
+      const spr = glowSprites[st];
+      const gs = a.r*5.2;
+      ctx.globalAlpha = 0.85*pulse;
+      ctx.drawImage(spr, a.x-gs/2, a.y-gs/2, gs, gs);
+      ctx.globalAlpha = 1;
+    }
+    ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI*2);
+    ctx.fillStyle = COLORS[st];
+    if(st==='fallen') ctx.globalAlpha = 0.55;
+    ctx.fill(); ctx.globalAlpha = 1;
+    // ring tipis: agen terlihat tajam di atas glow
+    ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI*2);
+    ctx.strokeStyle = st==='fallen' ? 'rgba(148,163,184,0.5)' : 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(a.x, a.y, a.r*0.42, 0, Math.PI*2);
+    ctx.fillStyle = st==='fallen' ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.85)';
+    ctx.fill();
+  }
+  ctx.restore();
+  // chip gelap di belakang label arena supaya agen tidak menabrak teks
+  ctx.fillStyle = 'rgba(5,5,5,0.72)';
+  rr(A.x+10, A.y+12, 268, 34, 8); ctx.fill();
+  ctx.fillStyle = '#777777';
+  ctx.font = '600 22px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('ARENA  •  '+S.agentCount+' AGEN', A.x+18, A.y+34);
+
+  // --- banner event ---
+  if(banner){
+    const p = clamp(banner.t/0.25, 0, 1);
+    const fade = banner.t > 2.1 ? clamp((2.5-banner.t)/0.4, 0, 1) : 1;
+    const y = A.y + 16 - (1-easeOutCubic(p))*76;
+    ctx.save(); ctx.globalAlpha = fade;
+    rr(A.x+16, y, A.w-32, 92, 14);
+    ctx.fillStyle = banner.bad ? 'rgba(220,38,38,0.94)' : 'rgba(163,184,108,0.94)';
+    ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.font = '900 36px "Poppins", "Arial Black", Arial, sans-serif';
+    ctx.fillText('EVENT  •  '+banner.title, A.x+40, y+42);
+    ctx.font = '600 27px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(banner.text, A.x+40, y+76);
+    ctx.restore();
+  }
+
+  // --- HUD: 3 counter ---
+  const c = counts();
+  const boxes = [
+    {label:'AMAN', n:c.aman, color:'#22C55E', sub:'saldo ≥ '+fmtRp(S.safeThreshold)},
+    {label:'MEPET / UTANG', n:c.mepet+c.minus, color:'#EAB308', sub:'di bawah batas aman / minus'},
+    {label:'TUMBANG', n:c.fallen, color:'#94A3B8', sub:'berhenti & tenggelam'},
+  ];
+  boxes.forEach((b,i)=>{
+    const x = 60 + i*330;
+    rr(x, L.hudY, 300, L.hudH, 14); ctx.fillStyle = '#141412'; ctx.fill();
+    ctx.strokeStyle = '#2A2A26'; ctx.lineWidth = 1.5; ctx.stroke();
+    // strip aksen warna di tepi atas kotak
+    ctx.save();
+    rr(x, L.hudY, 300, L.hudH, 14); ctx.clip();
+    ctx.fillStyle = b.color; ctx.fillRect(x, L.hudY, 300, 4);
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = b.color; ctx.font = '800 24px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText(b.label, x+150, L.hudY+40);
+    ctx.fillStyle = '#F2F0E9'; ctx.font = '800 64px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+    ctx.fillText(String(b.n), x+150, L.hudY+104);
+    ctx.fillStyle = '#777777'; ctx.font = '500 18px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText(b.sub, x+150, L.hudY+136);
+  });
+
+  // --- grafik mini: rata-rata saldo ---
+  ctx.textAlign = 'left'; ctx.fillStyle = '#8A877E';
+  ctx.font = '700 24px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+  ctx.fillText('RATA-RATA SALDO', 60, L.chartY+26);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#F2F0E9';
+  ctx.fillText(fmtRp(avgBalance()), W-60, L.chartY+26);
+  const chX = 60, chW = 960, chTop = L.chartY+40, chH = L.chartH-40;
+  let mn = 0, mx = 0;
+  for(const v of avgHistory){ mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  const span = Math.max(mx - mn, 1);
+  const zeroY = chTop + chH * (mx / span);
+  ctx.strokeStyle = '#2E2E2A'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(chX, zeroY); ctx.lineTo(chX+chW, zeroY); ctx.stroke();
+  const n = avgHistory.length, bw = chW / Math.max(n, 1);
+  avgHistory.forEach((v,i)=>{
+    const hgt = Math.abs(v) / span * chH;
+    const bx = chX + i*bw + 1, bwid = Math.max(1, bw - 2);
+    ctx.fillStyle = v >= 0 ? '#22C55E' : '#EF4444';
+    if(v >= 0) ctx.fillRect(bx, zeroY - hgt, bwid, hgt);
+    else ctx.fillRect(bx, zeroY, bwid, hgt);
+  });
+
+  // --- kartu akhir (4 detik terakhir) ---
+  if(finished){
+    const p = clamp(endingT/0.5, 0, 1);
+    ctx.save(); ctx.globalAlpha = 0.88*p;
+    ctx.fillStyle = '#050505'; ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha = p;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8A877E'; ctx.font = '700 30px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+    ctx.fillText('HASIL AKHIR — '+S.months+' BULAN', W/2, 560);
+    const pct = Math.round(pctTarget());
+    ctx.fillStyle = pct >= 50 ? '#A3B86C' : '#EAB308';
+    ctx.font = '900 220px "Poppins", "Arial Black", Arial, sans-serif';
+    ctx.fillText(pct+'%', W/2, 800);
+    ctx.fillStyle = '#F2F0E9'; ctx.font = '800 40px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText('BERHASIL CAPAI TARGET '+fmtRp(S.target), W/2, 880);
+    ctx.fillStyle = '#8A877E'; ctx.font = '500 28px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    const survivors = agents.filter(a=>!a.fallen).length;
+    ctx.fillText(survivors+' dari '+S.agentCount+' agen masih bertahan • rata-rata saldo akhir '+fmtRp(avgBalance()), W/2, 940);
+    // bar proporsi: bertahan vs tumbang
+    const survFrac = S.agentCount ? survivors / S.agentCount : 0;
+    rr(W/2-300, 978, 600, 16, 8); ctx.fillStyle = '#2A2A26'; ctx.fill();
+    if(survFrac > 0){ rr(W/2-300, 978, 600*survFrac, 16, 8); ctx.fillStyle = '#A3B86C'; ctx.fill(); }
+    ctx.fillStyle = '#8A877E'; ctx.font = '600 22px "IBM Plex Mono", "SF Mono", Consolas, monospace';
+    ctx.fillText(survivors+' BERTAHAN  •  '+(S.agentCount-survivors)+' TUMBANG', W/2, 1052);
+    // pertanyaan penutup (wrap manual)
+    ctx.fillStyle = '#EAF2EC'; ctx.font = '700 44px "Poppins", "Helvetica Neue", Arial, sans-serif';
+    const words = S.endingQuestion.split(' '); const qlines = []; let cur = '';
+    for(const w of words){
+      const test = cur ? cur+' '+w : w;
+      if(ctx.measureText(test).width > 880 && cur){ qlines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if(cur) qlines.push(cur);
+    qlines.slice(0,3).forEach((ln,i)=>ctx.fillText(ln, W/2, 1110 + i*58));
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- loop utama ---------- */
+let lastT = performance.now();
+function frame(now){
+  const dt = clamp((now - lastT)/1000, 0, 0.1);
+  lastT = now;
+  step(dt, now/1000);
+  render(now/1000);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const els = {
+  pill: $('status-pill'), json: $('scenario-json'), err: $('json-error'),
+  play: $('btn-play'), pause: $('btn-pause'), reset: $('btn-reset'),
+  record: $('btn-record'), recBox: $('rec-box'), recTime: $('rec-time'),
+  monthNow: $('month-now'), estDur: $('est-dur'),
+  guides: $('chk-guides'), mute: $('chk-mute'), safe: $('safeguides'),
+};
+function setStatus(s){
+  els.pill.className = '';
+  if(s==='playing'){ els.pill.textContent = 'BERJALAN'; els.pill.classList.add('playing'); }
+  else if(s==='recording'){ els.pill.textContent = '● MEREKAM'; els.pill.classList.add('recording'); }
+  else if(s==='finished'){ els.pill.textContent = 'SELESAI'; els.pill.classList.add('finished'); }
+  else if(s==='paused'){ els.pill.textContent = 'JEDA'; }
+  else { els.pill.textContent = 'SIAP'; }
+}
+function updateMeta(){
+  els.monthNow.textContent = month+' / '+S.months;
+  const secs = S.months/speed + 4;
+  els.estDur.textContent = '±'+Math.round(secs)+' dtk ('+fmtClock(secs)+')';
+}
+function showError(list){
+  if(!list.length){ els.err.style.display = 'none'; els.err.innerHTML = ''; return; }
+  els.err.style.display = 'block';
+  els.err.innerHTML = '<b>Skenario belum bisa dipakai:</b><ul>' + list.map(e=>'<li>'+e+'</li>').join('') + '</ul>';
+}
+function applyScenarioFromTextarea(){
+  let o;
+  try{ o = JSON.parse(els.json.value); }
+  catch(e){ showError(['<b>JSON</b> — sintaks tidak valid: '+e.message]); return false; }
+  const errs = validateScenario(o);
+  if(errs.length){ showError(errs); return false; }
+  showError([]);
+  S = o; initSim(); setStatus('ready');
+  return true;
+}
+function setControlsDisabled(dis){
+  [els.play, els.pause, els.reset, $('btn-apply'), $('btn-default')].forEach(b=>b.disabled = dis);
+  document.querySelectorAll('.seg button').forEach(b=>b.disabled = dis);
+}
+
+/* ---------- rekam ---------- */
+let recording = false, recorder = null, recChunks = [], recStart = 0, recTimer = null, recStream = null;
+function pickMime(){
+  const cands = [
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4',
+  ];
+  for(const c of cands){ try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported(c)) return c; }catch(e){} }
+  return '';
+}
+function startRecording(){
+  AudioSys.ensure();
+  if(!window.MediaRecorder){ alert('Browser ini tidak mendukung MediaRecorder. Pakai Chrome/Edge desktop.'); return; }
+  if(recording) return;
+  initSim(); // reset dulu, sesuai spek
+  setStatus('recording');
+  const canvasStream = canvas.captureStream(60);
+  const tracks = [...canvasStream.getVideoTracks()];
+  if(AudioSys.dest) tracks.push(...AudioSys.dest.stream.getAudioTracks());
+  recStream = new MediaStream(tracks);
+  const mime = pickMime();
+  try{
+    recorder = new MediaRecorder(recStream, {
+      mimeType: mime || undefined,
+      videoBitsPerSecond: 14_000_000,
+      audioBitsPerSecond: 128_000,
+    });
+  }catch(e){ alert('MediaRecorder gagal dimulai: '+e.message); setStatus('ready'); return; }
+  recChunks = [];
+  recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = downloadRecording;
+  recorder.start(250);
+  recording = true; recStart = Date.now();
+  els.record.textContent = '■ Stop & Download';
+  els.record.classList.add('stop');
+  els.recBox.classList.add('on');
+  setControlsDisabled(true);
+  recTimer = setInterval(()=>{ els.recTime.textContent = fmtClock((Date.now()-recStart)/1000); }, 250);
+  running = true;
+}
+function stopRecording(){
+  if(!recording) return;
+  recording = false;
+  clearInterval(recTimer);
+  els.recBox.classList.remove('on');
+  els.record.textContent = '● Record & Download Video';
+  els.record.classList.remove('stop');
+  setControlsDisabled(false);
+  try{ if(recorder && recorder.state !== 'inactive') recorder.stop(); }catch(e){}
+  try{ recStream && recStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  setStatus(done ? 'finished' : 'ready');
+}
+function downloadRecording(){
+  if(!recChunks.length) return;
+  const mime = (recorder && recorder.mimeType) || 'video/webm';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(recChunks, {type: mime});
+  const a = document.createElement('a');
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'whatif-sim-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+/* ---------- wiring ---------- */
+els.play.addEventListener('click', ()=>{
+  AudioSys.ensure();
+  if(done){ initSim(); }
+  running = true; setStatus(recording ? 'recording' : 'playing');
+});
+els.pause.addEventListener('click', ()=>{ running = false; if(!done) setStatus('paused'); });
+els.reset.addEventListener('click', ()=>{ initSim(); setStatus('ready'); });
+els.record.addEventListener('click', ()=>{ if(recording) stopRecording(); else startRecording(); });
+$('btn-apply').addEventListener('click', ()=>{ if(applyScenarioFromTextarea()) setStatus('ready'); });
+$('btn-default').addEventListener('click', ()=>{
+  els.json.value = JSON.stringify(DEFAULT_SCENARIO, null, 2);
+  if(applyScenarioFromTextarea()) setStatus('ready');
+});
+document.querySelectorAll('.seg button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    speed = parseInt(b.dataset.speed, 10);
+    updateMeta();
+  });
+});
+els.guides.addEventListener('change', ()=>{ els.safe.classList.toggle('on', els.guides.checked); });
+els.mute.addEventListener('change', ()=>{ AudioSys.ensure(); AudioSys.setMuted(els.mute.checked); });
+els.safe.classList.add('on');
+
+/* ---------- PWA: service worker + install prompt ---------- */
+let deferredInstall = null;
+const installBtn = document.getElementById('btn-install');
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstall = e;
+  installBtn.classList.add('show');
+});
+installBtn.addEventListener('click', async ()=>{
+  if(!deferredInstall) return;
+  deferredInstall.prompt();
+  try{ await deferredInstall.userChoice; }catch(e){}
+  deferredInstall = null;
+  installBtn.classList.remove('show');
+});
+window.addEventListener('appinstalled', ()=>{ installBtn.classList.remove('show'); });
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  S = DEFAULT_SCENARIO;
+  els.json.value = JSON.stringify(DEFAULT_SCENARIO, null, 2);
+  try{
+    const r = await fetch('scenario.json');
+    if(r.ok){
+      const o = await r.json();
+      const errs = validateScenario(o);
+      if(!errs.length){ S = o; els.json.value = JSON.stringify(o, null, 2); }
+      else showError(errs);
+    }
+  }catch(e){ /* offline/file://: pakai default bawaan */ }
+  initSim();
+  setStatus('ready');
+  requestAnimationFrame(frame);
+}
+window.__sim = {
+  get state(){ return {month, months:S.months, running, finished, done, recording, counts:counts(), avg:avgBalance(), pct:pctTarget()}; },
+  get scenario(){ return S; },
+  applyText(t){ els.json.value = t; return applyScenarioFromTextarea(); },
+};
+boot();
+</script>
+</body>
+</html>
